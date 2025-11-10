@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { auth, db } from "@/lib/firebase";
-import { onAuthStateChanged, User, signOut } from "firebase/auth";
+import { onAuthStateChanged, User, signOut, signInAnonymously } from "firebase/auth";
 import { collection, query, onSnapshot, doc, getDoc } from "firebase/firestore";
 import { toast } from "sonner";
 import { useAdminSession } from "@/hooks/use-admin-session";
