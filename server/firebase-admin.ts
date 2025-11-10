@@ -39,6 +39,13 @@ export function getFirestore() {
 }
 
 export async function verifyIdToken(idToken: string) {
-  const auth = getAdminApp().auth();
-  return auth.verifyIdToken(idToken);
+  try {
+    const auth = getAdminApp().auth();
+    const decoded = await auth.verifyIdToken(idToken);
+    console.log("[Firebase Admin] Token verified for user:", decoded.uid);
+    return decoded;
+  } catch (e) {
+    console.error("[Firebase Admin] Token verification failed:", e);
+    throw e;
+  }
 }
