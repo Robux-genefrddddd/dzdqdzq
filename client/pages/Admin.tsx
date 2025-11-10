@@ -398,6 +398,7 @@ export default function Admin() {
                 <thead>
                   <tr className="border-b border-border/50">
                     <th className="text-left py-2 px-3">Key</th>
+                    <th className="text-left py-2 px-3">Type</th>
                     <th className="text-left py-2 px-3">Status</th>
                     <th className="text-left py-2 px-3">Owner</th>
                     <th className="text-left py-2 px-3">Created</th>
@@ -410,6 +411,19 @@ export default function Admin() {
                       className="border-b border-border/30 hover:bg-muted/20"
                     >
                       <td className="py-2 px-3 font-mono text-xs">{lic.key}</td>
+                      <td className="py-2 px-3">
+                        <span
+                          className={`px-2 py-1 rounded text-xs font-semibold ${
+                            lic.type === "standard"
+                              ? "bg-blue-600/20 text-blue-300"
+                              : lic.type === "restricted"
+                                ? "bg-yellow-600/20 text-yellow-300"
+                                : "bg-purple-600/20 text-purple-300"
+                          }`}
+                        >
+                          {lic.type || "standard"}
+                        </span>
+                      </td>
                       <td className="py-2 px-3">
                         <span
                           className={`px-2 py-1 rounded text-xs font-semibold ${
