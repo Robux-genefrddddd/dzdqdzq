@@ -175,8 +175,8 @@ router.get("/admin/check-role", (async (req, res) => {
     const decoded = await verifyIdToken(token);
     const db = getFirestore();
     const snap = await db.collection("users").doc(decoded.uid).get();
-    const role = (snap.exists && (snap.data()?.role as string)) || "user";
-    const isAdmin = role === "admin";
+    const siteRole = (snap.exists && (snap.data()?.siteRole as string)) || "user";
+    const isAdmin = siteRole === "admin" || siteRole === "founder";
     res.json({ isAdmin });
   } catch (e) {
     console.error("[Admin check-role] Token verification failed:", e);
