@@ -167,6 +167,52 @@ export default function Activate() {
           </button>
         </div>
       </main>
+
+      {showAdmin && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/50">
+          <div className="w-full max-w-sm rounded-xl border border-border bg-card p-5">
+            <h2 className="text-lg font-semibold mb-3">
+              Admin — Accès fondateur
+            </h2>
+            <form onSubmit={tryAdmin} className="space-y-3">
+              <div>
+                <label className="text-sm">Nom</label>
+                <input
+                  value={adminName}
+                  onChange={(e) => setAdminName(e.target.value)}
+                  className="mt-1 w-full rounded-md bg-background border border-border px-3 py-2 outline-none focus:ring-2 focus:ring-primary"
+                  placeholder="admin"
+                />
+              </div>
+              <div>
+                <label className="text-sm">Mot de passe</label>
+                <input
+                  type="password"
+                  value={adminPass}
+                  onChange={(e) => setAdminPass(e.target.value)}
+                  className="mt-1 w-full rounded-md bg-background border border-border px-3 py-2 outline-none focus:ring-2 focus:ring-primary"
+                  placeholder="••••••••"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <button className="flex-1 py-2 rounded-md bg-primary text-black font-semibold">
+                  Entrer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAdmin(false)}
+                  className="px-3 py-2 rounded-md border border-border hover:bg-accent"
+                >
+                  Annuler
+                </button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Raccourci: Ctrl + F1
+              </p>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
