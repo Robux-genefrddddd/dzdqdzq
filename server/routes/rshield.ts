@@ -37,12 +37,12 @@ async function getUserSiteRole(
   return (["admin", "moderator", "user", "founder"].includes(role) ? role : "user") as any;
 }
 
-function requireRole(min: "moderator" | "admin"): RequestHandler {
-  const order = { user: 0, moderator: 1, admin: 2 } as const;
+function requireSiteRole(min: "moderator" | "admin" | "founder"): RequestHandler {
+  const order = { user: 0, moderator: 1, admin: 2, founder: 3 } as const;
   return async (req, res, next) => {
     const uid = (req as any).uid as string | undefined;
     if (!uid) return res.status(401).json({ error: "unauthorized" });
-    const role = await getUserRole(uid);
+    const role = await getUserSiteRole(uid);
     if (order[role] >= order[min]) return next();
     return res.status(403).json({ error: "forbidden" });
   };
