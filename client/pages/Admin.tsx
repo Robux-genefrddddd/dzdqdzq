@@ -133,13 +133,14 @@ export default function Admin() {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ key: newKey || undefined }),
+      body: JSON.stringify({ key: newKey || undefined, type: keyType }),
     });
     setLoading(false);
     const data = await res.json().catch(() => ({}));
     if (res.ok) {
       toast.success(`Clé créée: ${data.key}`);
       setNewKey("");
+      setKeyType("standard");
       // Copy to clipboard
       navigator.clipboard.writeText(data.key);
       toast.success("Copié dans le presse-papiers!");
