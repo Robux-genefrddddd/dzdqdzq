@@ -31,8 +31,11 @@ export default function Admin() {
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
   const [licenses, setLicenses] = useState<LicenseKey[]>([]);
   const [newKey, setNewKey] = useState("");
+  const [keyType, setKeyType] = useState<"standard" | "restricted" | "demo">("standard");
   const [selectedTab, setSelectedTab] = useState<"users" | "licenses">("users");
   const [loading, setLoading] = useState(false);
+  const { isSessionActive, startSession, endSession, loading: sessionLoading } = useAdminSession();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => setUser(u));
