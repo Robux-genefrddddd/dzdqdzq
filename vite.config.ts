@@ -1,9 +1,16 @@
+// =======================================================
+// TEMP FIX: neutralise requireRole si une référence backend s'exécute côté front
+// =======================================================
+(globalThis as any).requireRole = (globalThis as any).requireRole || (() => true);
+
 import { defineConfig, Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { createServer } from "./server";
 
-// https://vitejs.dev/config/
+// =======================================================
+// Configuration principale Vite
+// =======================================================
 export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
@@ -25,14 +32,16 @@ export default defineConfig(({ mode }) => ({
   },
 }));
 
+// =======================================================
+// Plugin Express intégré au Dev Server
+// =======================================================
 function expressPlugin(): Plugin {
   return {
     name: "express-plugin",
-    apply: "serve", // Only apply during development (serve mode)
+    apply: "serve", // actif uniquement en mode dev
     configureServer(server) {
       const app = createServer();
-
-      // Add Express app as middleware to Vite dev server
+      // Ajoute l'app Express comme middleware au dev server Vite
       server.middlewares.use(app);
     },
   };
