@@ -41,12 +41,11 @@ export default function Admin() {
     const unsub = onAuthStateChanged(auth, async (u) => {
       setUser(u);
       if (!u) {
-        // Try to create anonymous session for admin access
+        // Create anonymous session for admin access
         try {
           await signInAnonymously(auth);
         } catch (e) {
-          navigate("/");
-          endSession();
+          console.error("Anonymous sign-in failed:", e);
         }
       }
     });
