@@ -49,10 +49,28 @@ export default function Admin() {
   }, [navigate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!sessionLoading && isSessionActive && !gateOk) {
-      setGateOk(true);
+    if (!sessionLoading && isSessionActive && !gateOk && user) {
+      // Verify admin role even when restoring session
+      (async () => {
+        try {
+          const token = await user.getIdToken();
+          const res = await fetch("/api/admin/verify", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ name: "admin", password: "Antoine80@" }),
+          });
+          if (res.ok) {
+            setGateOk(true);
+          }
+        } catch (e) {
+          console.error("Session verification failed:", e);
+        }
+      })();
     }
-  }, [isSessionActive, sessionLoading, gateOk]);
+  }, [isSessionActive, sessionLoading, gateOk, user]);
 
   useEffect(() => {
     if (gateOk) {
