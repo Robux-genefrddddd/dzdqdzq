@@ -23,6 +23,7 @@ export default function Index() {
   const [adminName, setAdminName] = useState("");
   const [adminPass, setAdminPass] = useState("");
   const navigate = useNavigate();
+  const { isSessionActive, startSession } = useAdminSession();
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
