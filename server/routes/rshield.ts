@@ -131,13 +131,25 @@ router.post("/admin/verify", (async (req, res) => {
 }) as RequestHandler);
 
 // Admin check role (for session restoration)
-router.get("/admin/check-role", requireAuth, (async (req, res) => {
-  const uid = (req as any).uid as string;
-  const db = getFirestore();
-  const snap = await db.collection("users").doc(uid).get();
-  const role = (snap.exists && (snap.data()?.role as string)) || "user";
-  const isAdmin = role === "admin";
-  res.json({ isAdmin });
+router.get("/admin/check-role", (async (req, res) => {
+  const hdr = req.headers.authorization || "";
+  const token = hdr.startsWith("Bearer ") ? hdr.slice(7) : null;
+
+  if (!token) {
+    return res.json({ isAdmin: false });
+  }
+
+  try {
+    const decoded = await verifyIdToken(token);
+    const db = getFirestore();
+    const snap = await db.collection("users").doc(decoded.uid).get();
+    const role = (snap.exists && (snap.data()?.role as string)) || "user";
+    const isAdmin = role === "admin";
+    res.json({ isAdmin });
+  } catch (e) {
+    console.error("[Admin check-role] Token verification failed:", e);
+    res.json({ isAdmin: false });
+  }
 }) as RequestHandler);
 
 // Admin update user role
