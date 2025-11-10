@@ -4,6 +4,7 @@ import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged, User, signOut } from "firebase/auth";
 import { collection, query, onSnapshot, doc, getDoc } from "firebase/firestore";
 import { toast } from "sonner";
+import { useAdminSession } from "@/hooks/use-admin-session";
 
 interface AdminUser {
   uid: string;
