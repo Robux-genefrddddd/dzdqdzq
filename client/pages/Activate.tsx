@@ -4,6 +4,7 @@ import { auth } from "@/lib/firebase";
 import { onAuthStateChanged, User, signOut } from "firebase/auth";
 import { toast } from "sonner";
 import { useActiveLicense } from "@/hooks/use-active-license";
+import { useAdminSession } from "@/hooks/use-admin-session";
 
 export default function Activate() {
   const [user, setUser] = useState<User | null>(null);
