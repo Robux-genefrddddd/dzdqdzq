@@ -171,7 +171,7 @@ export default function Admin() {
     }
   }
 
-  if (!user) {
+  if (!user || sessionLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-[#0b1020] to-[#0a0f1a] text-white grid place-items-center p-6">
         <div className="w-full max-w-sm rounded-xl border border-border bg-card p-5">
