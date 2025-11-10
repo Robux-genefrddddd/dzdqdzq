@@ -72,6 +72,19 @@ export default function Activate() {
     }
   }
 
+  function tryAdmin(e: React.FormEvent) {
+    e.preventDefault();
+    if (adminName === "admin" && adminPass === "Antoine80@") {
+      setShowAdmin(false);
+      setAdminName("");
+      setAdminPass("");
+      startSession();
+      navigate("/admin");
+    } else {
+      toast.error("Identifiants admin invalides");
+    }
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-[#0b1020] to-[#0a0f1a] text-white grid place-items-center">
