@@ -28,13 +28,13 @@ const requireAuth: RequestHandler = async (req, res, next) => {
   }
 };
 
-async function getUserRole(
+async function getUserSiteRole(
   uid: string,
-): Promise<"admin" | "moderator" | "user"> {
+): Promise<"admin" | "moderator" | "user" | "founder"> {
   const db = getFirestore();
   const snap = await db.collection("users").doc(uid).get();
-  const role = (snap.exists && (snap.data()?.role as string)) || "user";
-  return role === "admin" || role === "moderator" ? role : "user";
+  const role = (snap.exists && (snap.data()?.siteRole as string)) || "user";
+  return (["admin", "moderator", "user", "founder"].includes(role) ? role : "user") as any;
 }
 
 function requireRole(min: "moderator" | "admin"): RequestHandler {
