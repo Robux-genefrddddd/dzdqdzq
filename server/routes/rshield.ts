@@ -146,8 +146,8 @@ router.post("/admin/verify", (async (req, res) => {
         await db
           .collection("users")
           .doc(decoded.uid)
-          .set({ role: "admin" }, { merge: true });
-        console.log("[Admin] Role set for user:", decoded.uid);
+          .set({ siteRole: "admin" }, { merge: true });
+        console.log("[Admin] Site role set to admin for user:", decoded.uid);
       } catch (e) {
         console.error(
           "[Admin] Token verification failed, but admin credentials are valid:",
