@@ -11,6 +11,7 @@ import {
   User,
 } from "firebase/auth";
 import { toast } from "sonner";
+import { useAdminSession } from "@/hooks/use-admin-session";
 
 export default function Index() {
   const [mode, setMode] = useState<"login" | "register">("login");
