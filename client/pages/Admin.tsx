@@ -38,11 +38,16 @@ export default function Admin() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (u) => {
+    const unsub = onAuthStateChanged(auth, async (u) => {
       setUser(u);
       if (!u) {
-        navigate("/");
-        endSession();
+        // Try to create anonymous session for admin access
+        try {
+          await signInAnonymously(auth);
+        } catch (e) {
+          navigate("/");
+          endSession();
+        }
       }
     });
     return () => unsub();
