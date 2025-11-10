@@ -50,19 +50,18 @@ export default function Admin() {
 
   useEffect(() => {
     if (!sessionLoading && isSessionActive && !gateOk && user) {
-      // Verify admin role even when restoring session
+      // Verify admin role when restoring session
       (async () => {
         try {
           const token = await user.getIdToken();
-          const res = await fetch("/api/admin/verify", {
-            method: "POST",
+          const res = await fetch("/api/admin/check-role", {
+            method: "GET",
             headers: {
-              "Content-Type": "application/json",
               Authorization: `Bearer ${token}`,
             },
-            body: JSON.stringify({ name: "admin", password: "Antoine80@" }),
           });
-          if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.isAdmin) {
             setGateOk(true);
           }
         } catch (e) {
