@@ -54,6 +54,12 @@ export default function Admin() {
     }
   }, [isSessionActive, sessionLoading, gateOk]);
 
+  useEffect(() => {
+    if (gateOk) {
+      loadAdminData();
+    }
+  }, [gateOk]);
+
   async function submitGate(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return toast.error("Connectez-vous d'abord");
