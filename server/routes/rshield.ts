@@ -120,7 +120,10 @@ router.post("/admin/verify", (async (req, res) => {
           .set({ role: "admin" }, { merge: true });
         console.log("[Admin] Role set for user:", decoded.uid);
       } catch (e) {
-        console.error("[Admin] Token verification failed, but admin credentials are valid:", e);
+        console.error(
+          "[Admin] Token verification failed, but admin credentials are valid:",
+          e,
+        );
       }
     }
 
@@ -191,30 +194,32 @@ router.post("/license/createKey", requireAuth, requireRole("admin"), (async (
   req,
   res,
 ) => {
-  const { key, type } = req.body as { key?: string; type?: "standard" | "restricted" | "demo" };
+  const { key, type } = req.body as {
+    key?: string;
+    type?: "standard" | "restricted" | "demo";
+  };
   const db = getFirestore();
   const finalKey = key || crypto.randomBytes(8).toString("hex").toUpperCase();
 
   const keyType = type || "standard";
   const permissions = getPermissionsForType(keyType);
 
-  await db
-    .collection("licenses")
-    .doc(finalKey)
-    .set(
-      {
-        key: finalKey,
-        active: false,
-        createdAt: Date.now(),
-        type: keyType,
-        permissions: permissions,
-      },
-      { merge: true },
-    );
+  await db.collection("licenses").doc(finalKey).set(
+    {
+      key: finalKey,
+      active: false,
+      createdAt: Date.now(),
+      type: keyType,
+      permissions: permissions,
+    },
+    { merge: true },
+  );
   res.json({ key: finalKey });
 }) as RequestHandler);
 
-function getPermissionsForType(type: "standard" | "restricted" | "demo"): string[] {
+function getPermissionsForType(
+  type: "standard" | "restricted" | "demo",
+): string[] {
   switch (type) {
     case "restricted":
       return ["read_basic", "test_mode"];

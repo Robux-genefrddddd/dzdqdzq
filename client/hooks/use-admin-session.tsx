@@ -27,7 +27,7 @@ export function useAdminSession() {
   function startSession() {
     sessionStorage.setItem(
       ADMIN_SESSION_KEY,
-      JSON.stringify({ createdAt: Date.now() })
+      JSON.stringify({ createdAt: Date.now() }),
     );
     setIsSessionActive(true);
   }

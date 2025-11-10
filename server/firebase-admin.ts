@@ -18,11 +18,16 @@ export function getAdminApp() {
         console.log("[Firebase Admin] Initialized with service account");
         return app;
       } catch (e) {
-        console.error("[Firebase Admin] Failed to parse service account JSON:", e);
+        console.error(
+          "[Firebase Admin] Failed to parse service account JSON:",
+          e,
+        );
         throw e;
       }
     } else {
-      console.warn("[Firebase Admin] No FIREBASE_SERVICE_ACCOUNT_JSON, trying default credentials");
+      console.warn(
+        "[Firebase Admin] No FIREBASE_SERVICE_ACCOUNT_JSON, trying default credentials",
+      );
       const app = admin.initializeApp();
       return app;
     }

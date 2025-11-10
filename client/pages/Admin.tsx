@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { auth, db } from "@/lib/firebase";
-import { onAuthStateChanged, User, signOut, signInAnonymously } from "firebase/auth";
+import {
+  onAuthStateChanged,
+  User,
+  signOut,
+  signInAnonymously,
+} from "firebase/auth";
 import { collection, query, onSnapshot, doc, getDoc } from "firebase/firestore";
 import { toast } from "sonner";
 import { useAdminSession } from "@/hooks/use-admin-session";
@@ -31,10 +36,17 @@ export default function Admin() {
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
   const [licenses, setLicenses] = useState<LicenseKey[]>([]);
   const [newKey, setNewKey] = useState("");
-  const [keyType, setKeyType] = useState<"standard" | "restricted" | "demo">("standard");
+  const [keyType, setKeyType] = useState<"standard" | "restricted" | "demo">(
+    "standard",
+  );
   const [selectedTab, setSelectedTab] = useState<"users" | "licenses">("users");
   const [loading, setLoading] = useState(false);
-  const { isSessionActive, startSession, endSession, loading: sessionLoading } = useAdminSession();
+  const {
+    isSessionActive,
+    startSession,
+    endSession,
+    loading: sessionLoading,
+  } = useAdminSession();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -390,14 +402,18 @@ export default function Admin() {
               <h3 className="font-medium text-sm mb-3">Generate New Key</h3>
               <div className="space-y-3">
                 <div>
-                  <label className="text-xs font-medium text-muted-foreground">Type de clé</label>
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Type de clé
+                  </label>
                   <select
                     value={keyType}
                     onChange={(e) => setKeyType(e.target.value as any)}
                     className="mt-1 w-full rounded-md bg-background border border-border px-3 py-2 outline-none focus:ring-2 focus:ring-primary text-sm"
                   >
                     <option value="standard">Standard (Accès complet)</option>
-                    <option value="restricted">Restricted (Permissions limitées)</option>
+                    <option value="restricted">
+                      Restricted (Permissions limitées)
+                    </option>
                     <option value="demo">Demo (Test seulement)</option>
                   </select>
                 </div>
