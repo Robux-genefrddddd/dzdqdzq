@@ -10,8 +10,12 @@ export default function Activate() {
   const [user, setUser] = useState<User | null>(null);
   const [key, setKey] = useState("");
   const [loading, setLoading] = useState(true);
+  const [showAdmin, setShowAdmin] = useState(false);
+  const [adminName, setAdminName] = useState("");
+  const [adminPass, setAdminPass] = useState("");
   const navigate = useNavigate();
   const { hasActiveLicense } = useActiveLicense(user);
+  const { isSessionActive, startSession } = useAdminSession();
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
