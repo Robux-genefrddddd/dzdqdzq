@@ -154,18 +154,40 @@ router.post("/license/createKey", requireAuth, requireRole("admin"), (async (
   req,
   res,
 ) => {
-  const { key } = req.body as { key?: string };
+  const { key, type } = req.body as { key?: string; type?: "standard" | "restricted" | "demo" };
   const db = getFirestore();
   const finalKey = key || crypto.randomBytes(8).toString("hex").toUpperCase();
+
+  const keyType = type || "standard";
+  const permissions = getPermissionsForType(keyType);
+
   await db
     .collection("licenses")
     .doc(finalKey)
     .set(
-      { key: finalKey, active: false, createdAt: Date.now() },
+      {
+        key: finalKey,
+        active: false,
+        createdAt: Date.now(),
+        type: keyType,
+        permissions: permissions,
+      },
       { merge: true },
     );
   res.json({ key: finalKey });
 }) as RequestHandler);
+
+function getPermissionsForType(type: "standard" | "restricted" | "demo"): string[] {
+  switch (type) {
+    case "restricted":
+      return ["read_basic", "test_mode"];
+    case "demo":
+      return ["read_basic", "demo_only", "limited_duration"];
+    case "standard":
+    default:
+      return ["read_all", "write_all", "admin"];
+  }
+}
 
 // Share link create
 router.post("/share/create", requireAuth, (async (req, res) => {
