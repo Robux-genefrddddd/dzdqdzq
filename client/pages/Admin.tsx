@@ -257,7 +257,10 @@ export default function Admin() {
               Dashboard
             </Link>
             <button
-              onClick={() => signOut(auth)}
+              onClick={() => {
+                endSession();
+                signOut(auth);
+              }}
               className="text-sm px-3 py-1 rounded-md bg-muted hover:bg-accent"
             >
               Logout
