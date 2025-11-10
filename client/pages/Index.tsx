@@ -39,12 +39,16 @@ export default function Index() {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.key === "F1") {
         e.preventDefault();
-        setShowAdmin(true);
+        if (isSessionActive) {
+          navigate("/admin");
+        } else {
+          setShowAdmin(true);
+        }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [navigate, isSessionActive]);
 
   const title = useMemo(
     () => (mode === "login" ? "Se connecter" : "Créer un compte"),
