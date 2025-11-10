@@ -111,6 +111,8 @@ export default function Admin() {
           ownerUid: doc.data().ownerUid,
           createdAt: doc.data().createdAt,
           activatedAt: doc.data().activatedAt,
+          type: doc.data().type || "standard",
+          permissions: doc.data().permissions || [],
         }));
         setLicenses(lics.sort((a, b) => b.createdAt - a.createdAt));
       },
