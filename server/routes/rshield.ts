@@ -115,6 +115,16 @@ router.post("/admin/verify", requireAuth, (async (req, res) => {
   }
 }) as RequestHandler);
 
+// Admin check role (for session restoration)
+router.get("/admin/check-role", requireAuth, (async (req, res) => {
+  const uid = (req as any).uid as string;
+  const db = getFirestore();
+  const snap = await db.collection("users").doc(uid).get();
+  const role = (snap.exists && (snap.data()?.role as string)) || "user";
+  const isAdmin = role === "admin";
+  res.json({ isAdmin });
+}) as RequestHandler);
+
 // Admin update user role
 router.post("/admin/update-role", requireAuth, requireRole("admin"), (async (
   req,
