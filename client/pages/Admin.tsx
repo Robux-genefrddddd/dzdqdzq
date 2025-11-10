@@ -38,9 +38,22 @@ export default function Admin() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (u) => setUser(u));
+    const unsub = onAuthStateChanged(auth, (u) => {
+      setUser(u);
+      if (!u) {
+        navigate("/");
+        endSession();
+      }
+    });
     return () => unsub();
-  }, []);
+  }, [navigate, endSession]);
+
+  useEffect(() => {
+    if (!sessionLoading && isSessionActive && !gateOk) {
+      setGateOk(true);
+      loadAdminData();
+    }
+  }, [isSessionActive, sessionLoading, gateOk]);
 
   async function submitGate(e: React.FormEvent) {
     e.preventDefault();
