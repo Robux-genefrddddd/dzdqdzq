@@ -57,6 +57,7 @@ export default function Admin() {
     const data = await res.json().catch(() => ({}));
     if (res.ok) {
       setGateOk(true);
+      startSession();
       toast.success("Accès accordé");
       setName("");
       setPass("");
