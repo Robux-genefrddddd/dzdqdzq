@@ -34,10 +34,14 @@ async function getUserSiteRole(
   const db = getFirestore();
   const snap = await db.collection("users").doc(uid).get();
   const role = (snap.exists && (snap.data()?.siteRole as string)) || "user";
-  return (["admin", "moderator", "user", "founder"].includes(role) ? role : "user") as any;
+  return (
+    ["admin", "moderator", "user", "founder"].includes(role) ? role : "user"
+  ) as any;
 }
 
-function requireSiteRole(min: "moderator" | "admin" | "founder"): RequestHandler {
+function requireSiteRole(
+  min: "moderator" | "admin" | "founder",
+): RequestHandler {
   const order = { user: 0, moderator: 1, admin: 2, founder: 3 } as const;
   return async (req, res, next) => {
     const uid = (req as any).uid as string | undefined;
@@ -175,7 +179,8 @@ router.get("/admin/check-role", (async (req, res) => {
     const decoded = await verifyIdToken(token);
     const db = getFirestore();
     const snap = await db.collection("users").doc(decoded.uid).get();
-    const siteRole = (snap.exists && (snap.data()?.siteRole as string)) || "user";
+    const siteRole =
+      (snap.exists && (snap.data()?.siteRole as string)) || "user";
     const isAdmin = siteRole === "admin" || siteRole === "founder";
     res.json({ isAdmin });
   } catch (e) {
