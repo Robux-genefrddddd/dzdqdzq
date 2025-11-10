@@ -11,6 +11,7 @@ import {
   User,
 } from "firebase/auth";
 import { toast } from "sonner";
+import { useAdminSession } from "@/hooks/use-admin-session";
 
 export default function Index() {
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -22,6 +23,7 @@ export default function Index() {
   const [adminName, setAdminName] = useState("");
   const [adminPass, setAdminPass] = useState("");
   const navigate = useNavigate();
+  const { isSessionActive, startSession } = useAdminSession();
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
@@ -37,12 +39,16 @@ export default function Index() {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.key === "F1") {
         e.preventDefault();
-        setShowAdmin(true);
+        if (isSessionActive) {
+          navigate("/admin");
+        } else {
+          setShowAdmin(true);
+        }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [navigate, isSessionActive]);
 
   const title = useMemo(
     () => (mode === "login" ? "Se connecter" : "Créer un compte"),
@@ -87,6 +93,7 @@ export default function Index() {
       setShowAdmin(false);
       setAdminName("");
       setAdminPass("");
+      startSession();
       navigate("/admin");
     } else {
       toast.error("Identifiants admin invalides");

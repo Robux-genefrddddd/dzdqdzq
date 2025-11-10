@@ -4,13 +4,18 @@ import { auth } from "@/lib/firebase";
 import { onAuthStateChanged, User, signOut } from "firebase/auth";
 import { toast } from "sonner";
 import { useActiveLicense } from "@/hooks/use-active-license";
+import { useAdminSession } from "@/hooks/use-admin-session";
 
 export default function Activate() {
   const [user, setUser] = useState<User | null>(null);
   const [key, setKey] = useState("");
   const [loading, setLoading] = useState(true);
+  const [showAdmin, setShowAdmin] = useState(false);
+  const [adminName, setAdminName] = useState("");
+  const [adminPass, setAdminPass] = useState("");
   const navigate = useNavigate();
   const { hasActiveLicense } = useActiveLicense(user);
+  const { isSessionActive, startSession } = useAdminSession();
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
@@ -30,6 +35,22 @@ export default function Activate() {
     }
   }, [hasActiveLicense, navigate]);
 
+  // Ctrl+F1 shortcut for admin
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.key === "F1") {
+        e.preventDefault();
+        if (isSessionActive) {
+          navigate("/admin");
+        } else {
+          setShowAdmin(true);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navigate, isSessionActive]);
+
   async function activateKey(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return toast.error("Connectez-vous d'abord");
@@ -48,6 +69,19 @@ export default function Activate() {
       navigate("/dashboard");
     } else {
       toast.error(data?.error || "Activation échouée");
+    }
+  }
+
+  function tryAdmin(e: React.FormEvent) {
+    e.preventDefault();
+    if (adminName === "admin" && adminPass === "Antoine80@") {
+      setShowAdmin(false);
+      setAdminName("");
+      setAdminPass("");
+      startSession();
+      navigate("/admin");
+    } else {
+      toast.error("Identifiants admin invalides");
     }
   }
 
@@ -133,6 +167,52 @@ export default function Activate() {
           </button>
         </div>
       </main>
+
+      {showAdmin && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/50">
+          <div className="w-full max-w-sm rounded-xl border border-border bg-card p-5">
+            <h2 className="text-lg font-semibold mb-3">
+              Admin — Accès fondateur
+            </h2>
+            <form onSubmit={tryAdmin} className="space-y-3">
+              <div>
+                <label className="text-sm">Nom</label>
+                <input
+                  value={adminName}
+                  onChange={(e) => setAdminName(e.target.value)}
+                  className="mt-1 w-full rounded-md bg-background border border-border px-3 py-2 outline-none focus:ring-2 focus:ring-primary"
+                  placeholder="admin"
+                />
+              </div>
+              <div>
+                <label className="text-sm">Mot de passe</label>
+                <input
+                  type="password"
+                  value={adminPass}
+                  onChange={(e) => setAdminPass(e.target.value)}
+                  className="mt-1 w-full rounded-md bg-background border border-border px-3 py-2 outline-none focus:ring-2 focus:ring-primary"
+                  placeholder="••••••••"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <button className="flex-1 py-2 rounded-md bg-primary text-black font-semibold">
+                  Entrer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAdmin(false)}
+                  className="px-3 py-2 rounded-md border border-border hover:bg-accent"
+                >
+                  Annuler
+                </button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Raccourci: Ctrl + F1
+              </p>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,20 +1,41 @@
 import admin from "firebase-admin";
 
-let initialized = false;
+let initError: Error | null = null;
 
 export function getAdminApp() {
-  if (!initialized) {
+  // Check if app already exists
+  const existingApps = admin.apps;
+  if (existingApps && existingApps.length > 0) {
+    return existingApps[0]!;
+  }
+
+  try {
     const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
     if (serviceAccountJson) {
-      const cred = admin.credential.cert(JSON.parse(serviceAccountJson));
-      admin.initializeApp({ credential: cred });
+      try {
+        const cred = admin.credential.cert(JSON.parse(serviceAccountJson));
+        const app = admin.initializeApp({ credential: cred });
+        console.log("[Firebase Admin] Initialized with service account");
+        return app;
+      } catch (e) {
+        console.error(
+          "[Firebase Admin] Failed to parse service account JSON:",
+          e,
+        );
+        throw e;
+      }
     } else {
-      // Will try default credentials (GOOGLE_APPLICATION_CREDENTIALS) if available
-      admin.initializeApp();
+      console.warn(
+        "[Firebase Admin] No FIREBASE_SERVICE_ACCOUNT_JSON, trying default credentials",
+      );
+      const app = admin.initializeApp();
+      return app;
     }
-    initialized = true;
+  } catch (e) {
+    console.error("[Firebase Admin] Initialization failed:", e);
+    initError = e as Error;
+    throw e;
   }
-  return admin.app();
 }
 
 export function getFirestore() {
@@ -22,6 +43,14 @@ export function getFirestore() {
 }
 
 export async function verifyIdToken(idToken: string) {
-  const auth = getAdminApp().auth();
-  return auth.verifyIdToken(idToken);
+  try {
+    const app = getAdminApp();
+    const auth = app.auth();
+    const decoded = await auth.verifyIdToken(idToken);
+    console.log("[Firebase Admin] Token verified for user:", decoded.uid);
+    return decoded;
+  } catch (e) {
+    console.error("[Firebase Admin] Token verification failed:", e);
+    throw e;
+  }
 }

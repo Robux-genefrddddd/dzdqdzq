@@ -28,21 +28,25 @@ const requireAuth: RequestHandler = async (req, res, next) => {
   }
 };
 
-async function getUserRole(
+async function getUserSiteRole(
   uid: string,
-): Promise<"admin" | "moderator" | "user"> {
+): Promise<"admin" | "moderator" | "user" | "founder"> {
   const db = getFirestore();
   const snap = await db.collection("users").doc(uid).get();
-  const role = (snap.exists && (snap.data()?.role as string)) || "user";
-  return role === "admin" || role === "moderator" ? role : "user";
+  const role = (snap.exists && (snap.data()?.siteRole as string)) || "user";
+  return (
+    ["admin", "moderator", "user", "founder"].includes(role) ? role : "user"
+  ) as any;
 }
 
-function requireRole(min: "moderator" | "admin"): RequestHandler {
-  const order = { user: 0, moderator: 1, admin: 2 } as const;
+function requireSiteRole(
+  min: "moderator" | "admin" | "founder",
+): RequestHandler {
+  const order = { user: 0, moderator: 1, admin: 2, founder: 3 } as const;
   return async (req, res, next) => {
     const uid = (req as any).uid as string | undefined;
     if (!uid) return res.status(401).json({ error: "unauthorized" });
-    const role = await getUserRole(uid);
+    const role = await getUserSiteRole(uid);
     if (order[role] >= order[min]) return next();
     return res.status(403).json({ error: "forbidden" });
   };
@@ -53,26 +57,55 @@ router.post("/license/activate", requireAuth, (async (req, res) => {
   const { key } = req.body as { key?: string };
   if (!key) return res.status(400).json({ error: "missing_key" });
   const db = getFirestore();
+  const uid = (req as any).uid as string;
+
   const ref = db.collection("licenses").doc(key);
   const snap = await ref.get();
   if (!snap.exists) return res.status(404).json({ error: "license_not_found" });
   const data = snap.data() || {};
-  if (data.active && data.ownerUid && data.ownerUid !== (req as any).uid) {
+  if (data.active && data.ownerUid && data.ownerUid !== uid) {
     return res.status(409).json({ error: "license_already_claimed" });
   }
+
+  // Activate the license and set owner
   await ref.set(
     {
       key,
       active: true,
-      ownerUid: (req as any).uid,
+      ownerUid: uid,
       activatedAt: Date.now(),
       history: [
         ...(data.history || []),
-        { type: "activate", at: Date.now(), uid: (req as any).uid },
+        { type: "activate", at: Date.now(), uid },
       ],
     },
     { merge: true },
   );
+
+  // Create panelAccess entry for owner with "owner" role
+  await db.collection("panelAccess").add({
+    userId: uid,
+    licenseKey: key,
+    panelRole: "owner",
+    grantedAt: Date.now(),
+    grantedBy: uid,
+  });
+
+  // Add license to user's linkedLicenses
+  const userRef = db.collection("users").doc(uid);
+  const userSnap = await userRef.get();
+  const linkedLicenses = (userSnap.data()?.linkedLicenses as string[]) || [];
+  if (!linkedLicenses.includes(key)) {
+    linkedLicenses.push(key);
+  }
+  await userRef.set(
+    {
+      linkedLicenses,
+      siteRole: "user", // Ensure site role is user (may already be set)
+    },
+    { merge: true },
+  );
+
   res.json({ ok: true });
 }) as RequestHandler);
 
@@ -101,17 +134,58 @@ router.get("/license/check", (async (req, res) => {
 }) as RequestHandler);
 
 // Admin verify password and set role
-router.post("/admin/verify", requireAuth, (async (req, res) => {
+router.post("/admin/verify", (async (req, res) => {
   const { name, password } = req.body as { name?: string; password?: string };
+
+  // Verify hardcoded credentials
   if (name === "admin" && password === "Antoine80@") {
-    const db = getFirestore();
-    await db
-      .collection("users")
-      .doc((req as any).uid)
-      .set({ role: "admin" }, { merge: true });
+    // Try to get user from auth token, but don't require it
+    const hdr = req.headers.authorization || "";
+    const token = hdr.startsWith("Bearer ") ? hdr.slice(7) : null;
+
+    if (token) {
+      try {
+        const decoded = await verifyIdToken(token);
+        const db = getFirestore();
+        await db
+          .collection("users")
+          .doc(decoded.uid)
+          .set({ siteRole: "admin" }, { merge: true });
+        console.log("[Admin] Site role set to admin for user:", decoded.uid);
+      } catch (e) {
+        console.error(
+          "[Admin] Token verification failed, but admin credentials are valid:",
+          e,
+        );
+      }
+    }
+
     res.json({ ok: true });
   } else {
     res.status(401).json({ error: "invalid_credentials" });
+  }
+}) as RequestHandler);
+
+// Admin check role (for session restoration)
+router.get("/admin/check-role", (async (req, res) => {
+  const hdr = req.headers.authorization || "";
+  const token = hdr.startsWith("Bearer ") ? hdr.slice(7) : null;
+
+  if (!token) {
+    return res.json({ isAdmin: false });
+  }
+
+  try {
+    const decoded = await verifyIdToken(token);
+    const db = getFirestore();
+    const snap = await db.collection("users").doc(decoded.uid).get();
+    const siteRole =
+      (snap.exists && (snap.data()?.siteRole as string)) || "user";
+    const isAdmin = siteRole === "admin" || siteRole === "founder";
+    res.json({ isAdmin });
+  } catch (e) {
+    console.error("[Admin check-role] Token verification failed:", e);
+    res.json({ isAdmin: false });
   }
 }) as RequestHandler);
 
@@ -154,18 +228,42 @@ router.post("/license/createKey", requireAuth, requireRole("admin"), (async (
   req,
   res,
 ) => {
-  const { key } = req.body as { key?: string };
+  const { key, type } = req.body as {
+    key?: string;
+    type?: "standard" | "restricted" | "demo";
+  };
   const db = getFirestore();
   const finalKey = key || crypto.randomBytes(8).toString("hex").toUpperCase();
-  await db
-    .collection("licenses")
-    .doc(finalKey)
-    .set(
-      { key: finalKey, active: false, createdAt: Date.now() },
-      { merge: true },
-    );
+
+  const keyType = type || "standard";
+  const permissions = getPermissionsForType(keyType);
+
+  await db.collection("licenses").doc(finalKey).set(
+    {
+      key: finalKey,
+      active: false,
+      createdAt: Date.now(),
+      type: keyType,
+      permissions: permissions,
+    },
+    { merge: true },
+  );
   res.json({ key: finalKey });
 }) as RequestHandler);
+
+function getPermissionsForType(
+  type: "standard" | "restricted" | "demo",
+): string[] {
+  switch (type) {
+    case "restricted":
+      return ["read_basic", "test_mode"];
+    case "demo":
+      return ["read_basic", "demo_only", "limited_duration"];
+    case "standard":
+    default:
+      return ["read_all", "write_all", "admin"];
+  }
+}
 
 // Share link create
 router.post("/share/create", requireAuth, (async (req, res) => {

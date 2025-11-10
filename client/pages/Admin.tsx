@@ -1,9 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { auth, db } from "@/lib/firebase";
-import { onAuthStateChanged, User, signOut } from "firebase/auth";
+import {
+  onAuthStateChanged,
+  User,
+  signOut,
+  signInAnonymously,
+} from "firebase/auth";
 import { collection, query, onSnapshot, doc, getDoc } from "firebase/firestore";
 import { toast } from "sonner";
+import { useAdminSession } from "@/hooks/use-admin-session";
 
 interface AdminUser {
   uid: string;
@@ -17,6 +23,8 @@ interface LicenseKey {
   ownerUid?: string;
   createdAt: number;
   activatedAt?: number;
+  type?: "standard" | "restricted" | "demo";
+  permissions?: string[];
 }
 
 export default function Admin() {
@@ -28,13 +36,62 @@ export default function Admin() {
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
   const [licenses, setLicenses] = useState<LicenseKey[]>([]);
   const [newKey, setNewKey] = useState("");
+  const [keyType, setKeyType] = useState<"standard" | "restricted" | "demo">(
+    "standard",
+  );
   const [selectedTab, setSelectedTab] = useState<"users" | "licenses">("users");
   const [loading, setLoading] = useState(false);
+  const {
+    isSessionActive,
+    startSession,
+    endSession,
+    loading: sessionLoading,
+  } = useAdminSession();
+  const navigate = useNavigate();
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (u) => setUser(u));
+    const unsub = onAuthStateChanged(auth, async (u) => {
+      setUser(u);
+      if (!u) {
+        // Create anonymous session for admin access
+        try {
+          await signInAnonymously(auth);
+        } catch (e) {
+          console.error("Anonymous sign-in failed:", e);
+        }
+      }
+    });
     return () => unsub();
-  }, []);
+  }, [navigate]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!sessionLoading && isSessionActive && !gateOk && user) {
+      // Verify admin role when restoring session
+      (async () => {
+        try {
+          const token = await user.getIdToken();
+          const res = await fetch("/api/admin/check-role", {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.isAdmin) {
+            setGateOk(true);
+          }
+        } catch (e) {
+          console.error("Session verification failed:", e);
+        }
+      })();
+    }
+  }, [isSessionActive, sessionLoading, gateOk, user]);
+
+  useEffect(() => {
+    if (gateOk) {
+      loadAdminData();
+    }
+  }, [gateOk]);
 
   async function submitGate(e: React.FormEvent) {
     e.preventDefault();
@@ -51,6 +108,7 @@ export default function Admin() {
     const data = await res.json().catch(() => ({}));
     if (res.ok) {
       setGateOk(true);
+      startSession();
       toast.success("Accès accordé");
       setName("");
       setPass("");
@@ -91,6 +149,8 @@ export default function Admin() {
           ownerUid: doc.data().ownerUid,
           createdAt: doc.data().createdAt,
           activatedAt: doc.data().activatedAt,
+          type: doc.data().type || "standard",
+          permissions: doc.data().permissions || [],
         }));
         setLicenses(lics.sort((a, b) => b.createdAt - a.createdAt));
       },
@@ -113,13 +173,14 @@ export default function Admin() {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ key: newKey || undefined }),
+      body: JSON.stringify({ key: newKey || undefined, type: keyType }),
     });
     setLoading(false);
     const data = await res.json().catch(() => ({}));
     if (res.ok) {
       toast.success(`Clé créée: ${data.key}`);
       setNewKey("");
+      setKeyType("standard");
       // Copy to clipboard
       navigator.clipboard.writeText(data.key);
       toast.success("Copié dans le presse-papiers!");
@@ -149,7 +210,7 @@ export default function Admin() {
     }
   }
 
-  if (!user) {
+  if (!user || sessionLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-[#0b1020] to-[#0a0f1a] text-white grid place-items-center p-6">
         <div className="w-full max-w-sm rounded-xl border border-border bg-card p-5">
@@ -236,7 +297,10 @@ export default function Admin() {
               Dashboard
             </Link>
             <button
-              onClick={() => signOut(auth)}
+              onClick={() => {
+                endSession();
+                signOut(auth);
+              }}
               className="text-sm px-3 py-1 rounded-md bg-muted hover:bg-accent"
             >
               Logout
@@ -336,21 +400,39 @@ export default function Admin() {
             {/* Create License */}
             <div className="mb-6 p-4 rounded-lg bg-muted/30 border border-border/50">
               <h3 className="font-medium text-sm mb-3">Generate New Key</h3>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newKey}
-                  onChange={(e) => setNewKey(e.target.value.toUpperCase())}
-                  placeholder="Auto-generated if empty"
-                  className="flex-1 rounded-md bg-background border border-border px-3 py-2 outline-none focus:ring-2 focus:ring-primary text-sm"
-                />
-                <button
-                  onClick={createKey}
-                  disabled={loading}
-                  className="px-4 py-2 bg-primary text-black font-semibold rounded-md hover:bg-primary/90 disabled:opacity-50"
-                >
-                  {loading ? "..." : "Create"}
-                </button>
+              <div className="space-y-3">
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Type de clé
+                  </label>
+                  <select
+                    value={keyType}
+                    onChange={(e) => setKeyType(e.target.value as any)}
+                    className="mt-1 w-full rounded-md bg-background border border-border px-3 py-2 outline-none focus:ring-2 focus:ring-primary text-sm"
+                  >
+                    <option value="standard">Standard (Accès complet)</option>
+                    <option value="restricted">
+                      Restricted (Permissions limitées)
+                    </option>
+                    <option value="demo">Demo (Test seulement)</option>
+                  </select>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newKey}
+                    onChange={(e) => setNewKey(e.target.value.toUpperCase())}
+                    placeholder="Auto-generated if empty"
+                    className="flex-1 rounded-md bg-background border border-border px-3 py-2 outline-none focus:ring-2 focus:ring-primary text-sm"
+                  />
+                  <button
+                    onClick={createKey}
+                    disabled={loading}
+                    className="px-4 py-2 bg-primary text-black font-semibold rounded-md hover:bg-primary/90 disabled:opacity-50"
+                  >
+                    {loading ? "..." : "Create"}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -360,6 +442,7 @@ export default function Admin() {
                 <thead>
                   <tr className="border-b border-border/50">
                     <th className="text-left py-2 px-3">Key</th>
+                    <th className="text-left py-2 px-3">Type</th>
                     <th className="text-left py-2 px-3">Status</th>
                     <th className="text-left py-2 px-3">Owner</th>
                     <th className="text-left py-2 px-3">Created</th>
@@ -372,6 +455,19 @@ export default function Admin() {
                       className="border-b border-border/30 hover:bg-muted/20"
                     >
                       <td className="py-2 px-3 font-mono text-xs">{lic.key}</td>
+                      <td className="py-2 px-3">
+                        <span
+                          className={`px-2 py-1 rounded text-xs font-semibold ${
+                            lic.type === "standard"
+                              ? "bg-blue-600/20 text-blue-300"
+                              : lic.type === "restricted"
+                                ? "bg-yellow-600/20 text-yellow-300"
+                                : "bg-purple-600/20 text-purple-300"
+                          }`}
+                        >
+                          {lic.type || "standard"}
+                        </span>
+                      </td>
                       <td className="py-2 px-3">
                         <span
                           className={`px-2 py-1 rounded text-xs font-semibold ${
