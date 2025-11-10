@@ -1,19 +1,36 @@
 import admin from "firebase-admin";
 
 let initialized = false;
+let initError: Error | null = null;
 
 export function getAdminApp() {
   if (!initialized) {
-    const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-    if (serviceAccountJson) {
-      const cred = admin.credential.cert(JSON.parse(serviceAccountJson));
-      admin.initializeApp({ credential: cred });
-    } else {
-      // Will try default credentials (GOOGLE_APPLICATION_CREDENTIALS) if available
-      admin.initializeApp();
+    try {
+      const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+      if (serviceAccountJson) {
+        try {
+          const cred = admin.credential.cert(JSON.parse(serviceAccountJson));
+          admin.initializeApp({ credential: cred });
+          console.log("[Firebase Admin] Initialized with service account");
+        } catch (e) {
+          console.error("[Firebase Admin] Failed to parse service account JSON:", e);
+          throw e;
+        }
+      } else {
+        console.warn("[Firebase Admin] No FIREBASE_SERVICE_ACCOUNT_JSON, trying default credentials");
+        admin.initializeApp();
+      }
+      initialized = true;
+    } catch (e) {
+      console.error("[Firebase Admin] Initialization failed:", e);
+      initError = e as Error;
     }
-    initialized = true;
   }
+
+  if (initError) {
+    throw initError;
+  }
+
   return admin.app();
 }
 
