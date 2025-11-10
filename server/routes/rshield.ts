@@ -102,25 +102,31 @@ router.get("/license/check", (async (req, res) => {
 
 // Admin verify password and set role
 router.post("/admin/verify", (async (req, res) => {
-  const hdr = req.headers.authorization || "";
-  const token = hdr.startsWith("Bearer ") ? hdr.slice(7) : null;
-  if (!token) return res.status(401).json({ error: "missing_token" });
+  const { name, password } = req.body as { name?: string; password?: string };
 
-  try {
-    const decoded = await verifyIdToken(token);
-    const { name, password } = req.body as { name?: string; password?: string };
-    if (name === "admin" && password === "Antoine80@") {
-      const db = getFirestore();
-      await db
-        .collection("users")
-        .doc(decoded.uid)
-        .set({ role: "admin" }, { merge: true });
-      res.json({ ok: true });
-    } else {
-      res.status(401).json({ error: "invalid_credentials" });
+  // Verify hardcoded credentials
+  if (name === "admin" && password === "Antoine80@") {
+    // Try to get user from auth token, but don't require it
+    const hdr = req.headers.authorization || "";
+    const token = hdr.startsWith("Bearer ") ? hdr.slice(7) : null;
+
+    if (token) {
+      try {
+        const decoded = await verifyIdToken(token);
+        const db = getFirestore();
+        await db
+          .collection("users")
+          .doc(decoded.uid)
+          .set({ role: "admin" }, { merge: true });
+        console.log("[Admin] Role set for user:", decoded.uid);
+      } catch (e) {
+        console.error("[Admin] Token verification failed, but admin credentials are valid:", e);
+      }
     }
-  } catch (e) {
-    res.status(401).json({ error: "invalid_token" });
+
+    res.json({ ok: true });
+  } else {
+    res.status(401).json({ error: "invalid_credentials" });
   }
 }) as RequestHandler);
 
