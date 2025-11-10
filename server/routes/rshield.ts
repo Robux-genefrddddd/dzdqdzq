@@ -105,9 +105,11 @@ router.post("/admin/verify", requireAuth, (async (req, res) => {
   const { name, password } = req.body as { name?: string; password?: string };
   if (name === "admin" && password === "Antoine80@") {
     const db = getFirestore();
+    const uid = (req as any).uid;
+    if (!uid) return res.status(401).json({ error: "missing_uid" });
     await db
       .collection("users")
-      .doc((req as any).uid)
+      .doc(uid)
       .set({ role: "admin" }, { merge: true });
     res.json({ ok: true });
   } else {
