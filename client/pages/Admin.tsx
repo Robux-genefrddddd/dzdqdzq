@@ -46,12 +46,11 @@ export default function Admin() {
       }
     });
     return () => unsub();
-  }, [navigate, endSession]);
+  }, [navigate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!sessionLoading && isSessionActive && !gateOk) {
       setGateOk(true);
-      loadAdminData();
     }
   }, [isSessionActive, sessionLoading, gateOk]);
 
