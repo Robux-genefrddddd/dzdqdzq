@@ -1,37 +1,36 @@
 import admin from "firebase-admin";
 
-let initialized = false;
 let initError: Error | null = null;
 
 export function getAdminApp() {
-  if (!initialized) {
-    try {
-      const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-      if (serviceAccountJson) {
-        try {
-          const cred = admin.credential.cert(JSON.parse(serviceAccountJson));
-          admin.initializeApp({ credential: cred });
-          console.log("[Firebase Admin] Initialized with service account");
-        } catch (e) {
-          console.error("[Firebase Admin] Failed to parse service account JSON:", e);
-          throw e;
-        }
-      } else {
-        console.warn("[Firebase Admin] No FIREBASE_SERVICE_ACCOUNT_JSON, trying default credentials");
-        admin.initializeApp();
+  // Check if app already exists
+  const existingApps = admin.apps;
+  if (existingApps && existingApps.length > 0) {
+    return existingApps[0]!;
+  }
+
+  try {
+    const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+    if (serviceAccountJson) {
+      try {
+        const cred = admin.credential.cert(JSON.parse(serviceAccountJson));
+        const app = admin.initializeApp({ credential: cred });
+        console.log("[Firebase Admin] Initialized with service account");
+        return app;
+      } catch (e) {
+        console.error("[Firebase Admin] Failed to parse service account JSON:", e);
+        throw e;
       }
-      initialized = true;
-    } catch (e) {
-      console.error("[Firebase Admin] Initialization failed:", e);
-      initError = e as Error;
+    } else {
+      console.warn("[Firebase Admin] No FIREBASE_SERVICE_ACCOUNT_JSON, trying default credentials");
+      const app = admin.initializeApp();
+      return app;
     }
+  } catch (e) {
+    console.error("[Firebase Admin] Initialization failed:", e);
+    initError = e as Error;
+    throw e;
   }
-
-  if (initError) {
-    throw initError;
-  }
-
-  return admin.app();
 }
 
 export function getFirestore() {
