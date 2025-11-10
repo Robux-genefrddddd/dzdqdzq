@@ -53,26 +53,55 @@ router.post("/license/activate", requireAuth, (async (req, res) => {
   const { key } = req.body as { key?: string };
   if (!key) return res.status(400).json({ error: "missing_key" });
   const db = getFirestore();
+  const uid = (req as any).uid as string;
+
   const ref = db.collection("licenses").doc(key);
   const snap = await ref.get();
   if (!snap.exists) return res.status(404).json({ error: "license_not_found" });
   const data = snap.data() || {};
-  if (data.active && data.ownerUid && data.ownerUid !== (req as any).uid) {
+  if (data.active && data.ownerUid && data.ownerUid !== uid) {
     return res.status(409).json({ error: "license_already_claimed" });
   }
+
+  // Activate the license and set owner
   await ref.set(
     {
       key,
       active: true,
-      ownerUid: (req as any).uid,
+      ownerUid: uid,
       activatedAt: Date.now(),
       history: [
         ...(data.history || []),
-        { type: "activate", at: Date.now(), uid: (req as any).uid },
+        { type: "activate", at: Date.now(), uid },
       ],
     },
     { merge: true },
   );
+
+  // Create panelAccess entry for owner with "owner" role
+  await db.collection("panelAccess").add({
+    userId: uid,
+    licenseKey: key,
+    panelRole: "owner",
+    grantedAt: Date.now(),
+    grantedBy: uid,
+  });
+
+  // Add license to user's linkedLicenses
+  const userRef = db.collection("users").doc(uid);
+  const userSnap = await userRef.get();
+  const linkedLicenses = (userSnap.data()?.linkedLicenses as string[]) || [];
+  if (!linkedLicenses.includes(key)) {
+    linkedLicenses.push(key);
+  }
+  await userRef.set(
+    {
+      linkedLicenses,
+      siteRole: "user", // Ensure site role is user (may already be set)
+    },
+    { merge: true },
+  );
+
   res.json({ ok: true });
 }) as RequestHandler);
 
