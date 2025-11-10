@@ -18,6 +18,8 @@ interface LicenseKey {
   ownerUid?: string;
   createdAt: number;
   activatedAt?: number;
+  type?: "standard" | "restricted" | "demo";
+  permissions?: string[];
 }
 
 export default function Admin() {
