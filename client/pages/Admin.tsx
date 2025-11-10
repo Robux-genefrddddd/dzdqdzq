@@ -360,21 +360,35 @@ export default function Admin() {
             {/* Create License */}
             <div className="mb-6 p-4 rounded-lg bg-muted/30 border border-border/50">
               <h3 className="font-medium text-sm mb-3">Generate New Key</h3>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newKey}
-                  onChange={(e) => setNewKey(e.target.value.toUpperCase())}
-                  placeholder="Auto-generated if empty"
-                  className="flex-1 rounded-md bg-background border border-border px-3 py-2 outline-none focus:ring-2 focus:ring-primary text-sm"
-                />
-                <button
-                  onClick={createKey}
-                  disabled={loading}
-                  className="px-4 py-2 bg-primary text-black font-semibold rounded-md hover:bg-primary/90 disabled:opacity-50"
-                >
-                  {loading ? "..." : "Create"}
-                </button>
+              <div className="space-y-3">
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground">Type de clé</label>
+                  <select
+                    value={keyType}
+                    onChange={(e) => setKeyType(e.target.value as any)}
+                    className="mt-1 w-full rounded-md bg-background border border-border px-3 py-2 outline-none focus:ring-2 focus:ring-primary text-sm"
+                  >
+                    <option value="standard">Standard (Accès complet)</option>
+                    <option value="restricted">Restricted (Permissions limitées)</option>
+                    <option value="demo">Demo (Test seulement)</option>
+                  </select>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newKey}
+                    onChange={(e) => setNewKey(e.target.value.toUpperCase())}
+                    placeholder="Auto-generated if empty"
+                    className="flex-1 rounded-md bg-background border border-border px-3 py-2 outline-none focus:ring-2 focus:ring-primary text-sm"
+                  />
+                  <button
+                    onClick={createKey}
+                    disabled={loading}
+                    className="px-4 py-2 bg-primary text-black font-semibold rounded-md hover:bg-primary/90 disabled:opacity-50"
+                  >
+                    {loading ? "..." : "Create"}
+                  </button>
+                </div>
               </div>
             </div>
 
