@@ -93,6 +93,7 @@ export default function Index() {
       setShowAdmin(false);
       setAdminName("");
       setAdminPass("");
+      startSession();
       navigate("/admin");
     } else {
       toast.error("Identifiants admin invalides");
